@@ -1,0 +1,3 @@
+embed-server --server-config=standalone-ha.xml --std-out=echo
+/subsystem=keycloak-server/spi=hostname/provider=default:map-put(name=properties,key=forceBackendUrlToFrontendUrl,value=true)
+stop-embedded-server

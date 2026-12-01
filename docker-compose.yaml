@@ -86,6 +86,7 @@ services:
     volumes:
       - keycloak:/opt/jboss/keycloak/standalone/data
       - ./configs/nomad-realm.json:/tmp/nomad-realm.json
+      - ./configs/keycloak-hostname.cli:/opt/jboss/startup-scripts/keycloak-hostname.cli:ro
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9990/health/live"]
       interval: 10s
@@ -267,7 +268,6 @@ services:
     environment:
       <<: *nomad-environment
       NOMAD_SERVICE: nomad_oasis_app
-      NOMAD_SERVICES_API_PORT: 80
       NOMAD_FS_EXTERNAL_WORKING_DIRECTORY: "$PWD"
       NOMAD_NORTH_HUB_HOST: north
     depends_on:

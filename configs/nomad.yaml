@@ -1,6 +1,8 @@
 services:
   api_host: "localhost"
   api_port: 80
+  # For HTTPS deployments (behind nginx_https.conf), set api_port: 443, https: true,
+  # and https_upload: true so GUI v2 (/config.js) uses HTTPS instead of HTTP.
   api_base_path: "/backend"
 
 oasis:
@@ -61,6 +63,7 @@ plugins:
       nomad_north_jupyter.north_tools:jupyter:
         north_tool:
           image: ghcr.io/ccp-nc/ccpnc-magres-oasis/jupyter:main
+          image_pull_policy: "IfNotPresent"
       nomad_simulations.schema_packages:nomad_simulations_plugin:
         limit_system_type_classification: 200
 
