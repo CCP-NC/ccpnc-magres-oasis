@@ -46,9 +46,6 @@ RUN apt-get update \
        curl \
        zip \
        unzip \
-       nodejs \
-       npm \
-       && npm install -g configurable-http-proxy@^4.2.0 \
        # clean cache and logs
        && rm -rf /var/lib/apt/lists/* /var/log/* /var/tmp/* ~/.npm
 
@@ -95,7 +92,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # section.m_path() reports the referenced object's own path instead of the
 # path it was reached through, so the suggestion value gets written to a
 # bogus top-level key instead of nested where Elasticsearch expects it.
-# Reported upstream: <link to Discord post / issue once filed>
 # Remove this once nomad-lab ships a fix.
 RUN python3 <<'PY'
 import pathlib, sysconfig
@@ -130,15 +126,11 @@ FROM builder AS gui_builder
 
 WORKDIR /app
 
-# TEMPORARY: nomad-lab ships a pre-built GUI bundle inside its PyPI wheel
-# (see MANIFEST.in: `graft nomad/app/static`) with no source to patch in
-# place. This rebuilds the GUI from nomad-FAIR source, at the tag matching
-# the nomad-lab version this image installs, with our own app's menu wired
-# in as the shared default search context (used by the dataset view, the
-# upload management page, section-picker dialogs, the saved-query editor,
-# and the sample history card - none of these are app-aware in nomad-lab
-# today, they all hardcode the generic "Entries" menu otherwise).
-# Remove this once nomad-lab supports per-app context for these pages.
+# TEMPORARY: nomad-lab ships a pre-built classical (v1) GUI bundle inside its PyPI wheel
+# with no source to patch in place. This rebuilds the v1 GUI from nomad-FAIR source, at the
+# tag matching the nomad-lab version this image installs, with CCP-NC's app menu wired in
+# as the shared default search context, root-section overview gating, and URL-encoding for
+# EntryDownloadButton. Remove once nomad-lab supports these natively.
 RUN apt-get update \
  && apt-get install --yes --quiet --no-install-recommends \
       nodejs \
@@ -174,14 +166,7 @@ with target.open('w') as f:
 print(f'Patched {target}')
 PY
 
-# TEMPORARY (paired with Patch 3 below): nomad-lab's entry overview page
-# unconditionally shows every entry's root section in the "sections" card,
-# with no config-level way to show it only for entries that actually need it
-# (like our ELN metadata entries, which need it for their editable form and
-# Synchronize button) while suppressing it for others (like our NMR
-# simulation entries, where it just dumps raw internal fields). Gate it on
-# the explicit overview=True ELN annotation instead - see Patch 3 for the
-# corresponding schema-side flag.
+# TEMPORARY: gate entry overview "sections" card on explicit overview=True ELN annotation.
 RUN python3 <<'PY'
 import pathlib
 
@@ -205,16 +190,7 @@ target.write_text(text.replace(original, patch, 1))
 print(f"Patched {target}")
 PY
 
-# TEMPORARY: nomad-lab's EntryDownloadButton builds its download URL by
-# interpolating JSON.stringify(query) directly into the URL with no
-# encodeURIComponent. The browser auto-encodes characters that are outright
-# invalid in a URL, but leaves "&" alone (it's a valid query-string
-# delimiter) - so any query value containing a literal "&" (e.g. a chemical
-# or author name) truncates json_query mid-string, and the backend's
-# json.loads rejects it with "cannot parse json_query". Affects both the
-# search results bulk-download button and the uploads processing table's
-# per-entry download menu (both use this component).
-# Remove this once nomad-lab ships a fix.
+# TEMPORARY: URL-encode owner and json_query in EntryDownloadButton so queries with '&' do not break.
 RUN python3 <<'PY'
 import pathlib
 
@@ -242,19 +218,32 @@ FROM builder AS docs
 
 WORKDIR /app
 
-ARG NOMAD_DOCS_REPO="https://github.com/FAIRmat-NFDI/nomad-docs.git"
-ARG NOMAD_DOCS_REPO_REF="main"
+ARG NOMAD_DOCS_REPO=""
+ARG NOMAD_DOCS_REPO_REF=""
 
-RUN set -ex && \
-    echo "Cloning from: ${NOMAD_DOCS_REPO}; branch: ${NOMAD_DOCS_REPO_REF}" && \
-    git clone --branch "${NOMAD_DOCS_REPO_REF}" "${NOMAD_DOCS_REPO}" docs
-
+# Builds custom documentation only if both NOMAD_DOCS_REPO and NOMAD_DOCS_REPO_REF
+# are provided. Otherwise /app/built_docs is left empty and the official docs at
+# https://docs.nomad-lab.eu are used instead.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv run --with nomad-docs --directory docs mkdocs build \
-    && mkdir -p built_docs \
-    && cp -r docs/site/* built_docs
+    set -ex && \
+    mkdir -p /app/built_docs && \
+    if [ -n "${NOMAD_DOCS_REPO}" ] && [ -n "${NOMAD_DOCS_REPO_REF}" ]; then \
+        # Clone the documentation repository and check out the provided ref \
+        echo "Cloning from: ${NOMAD_DOCS_REPO}" && \
+        git clone "${NOMAD_DOCS_REPO}" docs_repo && cd docs_repo && \
+        echo "Checking out provided ref: ${NOMAD_DOCS_REPO_REF}" && \
+        git checkout "${NOMAD_DOCS_REPO_REF}" && \
+        # Install and build documentation \
+        uv pip install . && \
+        PYTHONPATH=src uv run --no-sync mkdocs build && \
+        # Move built site to final destination \
+        mkdir -p /app/built_docs/docs && \
+        cp -r site/. /app/built_docs/docs/; \
+    else \
+        echo "NOMAD_DOCS_REPO and NOMAD_DOCS_REPO_REF not both set. Skipping docs build."; \
+    fi
 
 FROM builder AS gpu_action_builder
 
@@ -281,7 +270,9 @@ ARG PYTHON_VERSION=3.12
 COPY --chown=nomad:${UID} --from=builder /opt/venv /opt/venv
 COPY configs/nomad.yaml nomad.yaml
 COPY pyproject.toml uv.lock /opt/
-COPY --chown=nomad:${UID} --from=docs /app/built_docs /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/docs
+# Copies the custom docs into static/docs, or nothing if the docs build was skipped
+COPY --chown=nomad:${UID} --from=docs /app/built_docs/ /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/
+# Overwrite classical (v1) GUI static assets while preserving nomad-gui's static/gui/v2/
 COPY --chown=nomad:${UID} --from=gui_builder /app/gui-src/gui/build /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/gui
 
 RUN mkdir -p /app/.volumes/fs \
@@ -289,17 +280,6 @@ RUN mkdir -p /app/.volumes/fs \
  && chown -R nomad:${UID} /opt/venv \
  && mkdir nomad \
  && cp /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/jupyterhub_config.py nomad/
-
-# fastapi 0.138+ added a _contains_router() assertion inside include_router(). optimade 1.2.4
-# uses a plain starlette.routing.Router for its landing page (not a FastAPI APIRouter), so
-# it lacks _contains_router and the assertion fails. Nomad's optimade/__init__.py already
-# patches StarletteRouter for on_startup/on_shutdown; add _contains_router there too.
-# Returning False is always correct: the landing Router never contains the app router.
-RUN set -e \
- && sed -i \
-    "s/setattr(StarletteRouter, 'on_shutdown', \[\])/&\nif not hasattr(StarletteRouter, '_contains_router'):\n    StarletteRouter._contains_router = lambda self, router, seen=None: False/" \
-    "/opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/optimade/__init__.py" \
- && grep -q "_contains_router" "/opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/optimade/__init__.py"
 
 
 USER nomad
@@ -387,8 +367,12 @@ USER ${NB_UID}
 WORKDIR "${HOME}"
 
 COPY --from=uv_image /uv /bin/uv
-COPY --from=jupyter_builder /opt/conda /opt/conda
 
+# Replace rather than merge environments to avoid retaining obsolete package files.
+USER root
+RUN rm -rf /opt/conda
+COPY --from=jupyter_builder /opt/conda /opt/conda
+USER ${NB_UID}
 
 # Get rid ot the following message when you open a terminal in jupyterlab:
 # groups: cannot find name for group ID 11320
