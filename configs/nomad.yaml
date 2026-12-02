@@ -1,6 +1,9 @@
 services:
   api_host: "localhost"
-  api_base_path: "/nomad-oasis"
+  api_port: 80
+  # For HTTPS deployments (behind nginx_https.conf), set api_port: 443, https: true,
+  # and https_upload: true so GUI v2 (/config.js) uses HTTPS instead of HTTP.
+  api_base_path: "/backend"
 
 oasis:
   is_oasis: true
@@ -28,12 +31,16 @@ mongo:
   db_name: nomad_oasis_v1
 
 elastic:
+  version: 9
   entries_index: nomad_oasis_entries_v1
-  materials_index: nomad_oasis_materials_v1
+
+north:
+  enabled: true
+  enable_new_hub_api: true
 
 plugins:
   entry_points:
-    exclude: 
+    exclude:
       - "electronicparsers:magres_parser_entry_point"
       - "nomad_parser_magres.parsers:magres_parser"
       - "apps/1_all/1_entries"
@@ -53,9 +60,10 @@ plugins:
       - "pynxtools.nomad.entrypoints:nexus_schema"
       - "runschema:run_schema_entry_point"
     options:
-      nomad_north_jupyter.north_tools.jupyter_north_tool:north_tool_entry_point:
+      nomad_north_jupyter.north_tools:jupyter:
         north_tool:
           image: ghcr.io/ccp-nc/ccpnc-magres-oasis/jupyter:main
+          image_pull_policy: "IfNotPresent"
       nomad_simulations.schema_packages:nomad_simulations_plugin:
         limit_system_type_classification: 200
 
