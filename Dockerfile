@@ -119,6 +119,32 @@ target.write_text(text.replace(original, patch, 1))
 print(f"Patched {target}")
 PY
 
+# TEMPORARY: nomad-gui 2.0.1 builds multi-select download queries with
+# {"entry_id": [...]} instead of {"entry_id:any": [...]}. In NOMAD's query
+# language a bare list on a scalar field means AND, so selecting 2+ entries
+# matches 0 entries and downloads a zip with an empty manifest.json.
+# Remove once nomad-gui ships an upstream fix.
+RUN python3 <<'PY'
+import pathlib, sysconfig
+
+assets_dir = pathlib.Path(sysconfig.get_paths()['purelib']) / 'nomad_gui/apis/static/assets'
+matches = list(assets_dir.glob('SearchPage-*.js'))
+assert len(matches) == 1, f"Expected 1 SearchPage-*.js bundle in {assets_dir}, found {matches}"
+target = matches[0]
+
+original = "E===`all`?w:{entry_id:[...E]}"
+patch = 'E===`all`?w:{"entry_id:any":[...E]}'
+
+text = target.read_text()
+count = text.count(original)
+assert count == 1, (
+    f"Expected exactly 1 occurrence of the target snippet in {target}, found {count}. "
+    "nomad-gui's SearchPage bundle has likely changed - update or drop this patch."
+)
+target.write_text(text.replace(original, patch, 1))
+print(f"Patched {target}")
+PY
+
 
 COPY scripts ./scripts
 
