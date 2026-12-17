@@ -148,98 +148,6 @@ PY
 
 COPY scripts ./scripts
 
-FROM builder AS gui_builder
-
-WORKDIR /app
-
-# TEMPORARY: nomad-lab ships a pre-built classical (v1) GUI bundle inside its PyPI wheel
-# with no source to patch in place. This rebuilds the v1 GUI from nomad-FAIR source, at the
-# tag matching the nomad-lab version this image installs, with CCP-NC's app menu wired in
-# as the shared default search context, root-section overview gating, and URL-encoding for
-# EntryDownloadButton. Remove once nomad-lab supports these natively.
-RUN apt-get update \
- && apt-get install --yes --quiet --no-install-recommends \
-      nodejs \
-      npm \
- && rm -rf /var/lib/apt/lists/*
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    set -ex && \
-    NOMAD_VERSION=$(python3 -c "import importlib.metadata; print(importlib.metadata.version('nomad-lab'))") && \
-    NOMAD_TAG="v$(echo "$NOMAD_VERSION" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*/\1/')" && \
-    echo "Building GUI from nomad-FAIR tag: $NOMAD_TAG (nomad-lab version: $NOMAD_VERSION)" && \
-    git clone --depth 1 --branch "$NOMAD_TAG" --filter=blob:none --sparse \
-        https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR.git gui-src && \
-    git -C gui-src sparse-checkout set gui
-
-RUN python3 <<'PY'
-import json, pathlib
-from nomad.cli import cli  # trigger plugin bootstrap
-import ccpnc_oasis_app.apps as m
-
-d = m.app_entry_point.app.model_dump(mode='json', exclude_none=True)
-# UserdataPage.js and SectionSelectDialog.js mutate context.search_syntaxes.exclude
-# directly and assume it's a non-null object; our app config never sets it.
-d.setdefault('search_syntaxes', {})
-
-target = pathlib.Path('gui-src/gui/src/defaultApp.js')
-with target.open('w') as f:
-    f.write('export const defaultApp = ')
-    json.dump(d, f, indent=2)
-    f.write('\n')
-print(f'Patched {target}')
-PY
-
-# TEMPORARY: gate entry overview "sections" card on explicit overview=True ELN annotation.
-RUN python3 <<'PY'
-import pathlib
-
-target = pathlib.Path('gui-src/gui/src/components/entry/OverviewView.js')
-
-original = "        if (path === 'data' || sectionDef.m_annotations?.eln?.[0]?.overview) {\n"
-patch = (
-    "        // CCPNC: only explicitly-flagged sections render here (see\n"
-    "        // CCPNCMetadataELN.m_def's overview=True annotation) - this used\n"
-    "        // to unconditionally include every entry's root section too.\n"
-    "        if (sectionDef.m_annotations?.eln?.[0]?.overview) {\n"
-)
-
-text = target.read_text()
-count = text.count(original)
-assert count == 1, (
-    f"Expected exactly 1 occurrence of the target line in {target}, found {count}. "
-    "nomad-lab's OverviewView.js has likely changed - update or drop this patch."
-)
-target.write_text(text.replace(original, patch, 1))
-print(f"Patched {target}")
-PY
-
-# TEMPORARY: URL-encode owner and json_query in EntryDownloadButton so queries with '&' do not break.
-RUN python3 <<'PY'
-import pathlib
-
-target = pathlib.Path('gui-src/gui/src/components/entry/EntryDownloadButton.js')
-
-original = "    const url = `${apiBase}/v1/entries/${urlSuffix}?owner=${owner}&json_query=${JSON.stringify(queryStringData)}`\n"
-patch = "    const url = `${apiBase}/v1/entries/${urlSuffix}?owner=${encodeURIComponent(owner)}&json_query=${encodeURIComponent(JSON.stringify(queryStringData))}`\n"
-
-text = target.read_text()
-count = text.count(original)
-assert count == 1, (
-    f"Expected exactly 1 occurrence of the target line in {target}, found {count}. "
-    "nomad-lab's EntryDownloadButton.js has likely changed - update or drop this patch."
-)
-target.write_text(text.replace(original, patch, 1))
-print(f"Patched {target}")
-PY
-
-RUN cd gui-src/gui \
- && npm install -g yarn \
- && yarn install --frozen-lockfile \
- && NODE_OPTIONS=--openssl-legacy-provider CI=true REACT_APP_BACKEND_URL=/nomad-oasis yarn build
-
 FROM builder AS docs
 
 WORKDIR /app
@@ -298,8 +206,6 @@ COPY configs/nomad.yaml nomad.yaml
 COPY pyproject.toml uv.lock /opt/
 # Copies the custom docs into static/docs, or nothing if the docs build was skipped
 COPY --chown=nomad:${UID} --from=docs /app/built_docs/ /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/
-# Overwrite classical (v1) GUI static assets while preserving nomad-gui's static/gui/v2/
-COPY --chown=nomad:${UID} --from=gui_builder /app/gui-src/gui/build /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/gui
 
 RUN mkdir -p /app/.volumes/fs \
  && chown -R nomad:${UID} /app \
