@@ -3023,12 +3023,12 @@ plugins = [
 requires-dist = [
     { name = "ccpnc-oasis-app", git = "https://github.com/CCP-NC/ccpnc-oasis-app.git?rev=v0.4.0" },
     { name = "jupyter-events", marker = "extra == 'jupyter'" },
-    { name = "nomad-gui", marker = "extra == 'plugins'", url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl" },
+    { name = "nomad-gui", marker = "extra == 'plugins'", url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.3/nomad_gui-2.0.1-py3-none-any.whl" },
     { name = "nomad-lab", extras = ["dev", "infrastructure"], marker = "extra == 'dev'", specifier = "==2.0.1" },
     { name = "nomad-lab", extras = ["infrastructure"], specifier = "==2.0.1" },
     { name = "nomad-normalizer-plugin-system", specifier = ">=1.0" },
     { name = "nomad-north-jupyter", marker = "extra == 'plugins'", specifier = ">=0.2.6" },
-    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.1.1" },
+    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.1.2" },
     { name = "nomad-parser-plugins-atomistic", specifier = ">=1.0.6" },
     { name = "nomad-parser-plugins-electronic", specifier = ">=1.0" },
     { name = "nomad-schema-plugin-run", specifier = ">=1.0.1" },
@@ -3057,7 +3057,7 @@ wheels = [
 [[package]]
 name = "nomad-gui"
 version = "2.0.1"
-source = { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl" }
+source = { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.3/nomad_gui-2.0.1-py3-none-any.whl" }
 dependencies = [
     { name = "click" },
     { name = "fastapi" },
@@ -3068,7 +3068,7 @@ dependencies = [
     { name = "starlette" },
 ]
 wheels = [
-    { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl", hash = "sha256:94d20a1ef3259594d7ac96470fbe6d789fe1629c0867d089e4f82562ae68ab8d" },
+    { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.3/nomad_gui-2.0.1-py3-none-any.whl", hash = "sha256:3b6f54847e46dd7139cf1d9ef374ea7b1f7c1e36d320e7472f911b5c71a3e401" },
 ]
 
 [package.metadata]
@@ -3222,8 +3222,8 @@ wheels = [
 
 [[package]]
 name = "nomad-oasis-schema-parser-plugin"
-version = "2.1.1"
-source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.1.1#03627f4921a5c4859f29885bd2c4f8102795ac3d" }
+version = "2.1.2"
+source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.1.2#26003710af41e27bc360737fc9c4244d2d03521b" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },

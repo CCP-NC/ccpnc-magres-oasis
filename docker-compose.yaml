@@ -9,6 +9,7 @@ x-images:
   cpu-worker: &cpu-worker-image ${NOMAD_CPU_WORKER_IMAGE:-ghcr.io/ccp-nc/ccpnc-magres-oasis/cpu-action:${IMAGE_TAG:-main}}
   gpu-worker: &gpu-worker-image ${NOMAD_GPU_WORKER_IMAGE:-ghcr.io/ccp-nc/ccpnc-magres-oasis/gpu-action:${IMAGE_TAG:-main}}
   north:      &north-image      ${NOMAD_NORTH_IMAGE:-ghcr.io/fairmat-nfdi/nomad-north:2.0.1}
+  magresview: &magresview-image ${MAGRESVIEW_IMAGE:-ghcr.io/ccp-nc/magresview-2:main}
 
   temporal-admin:  &temporal-admin-image  docker.io/temporalio/admin-tools:${TEMPORAL_VERSION:-1.31}
   temporal-server: &temporal-server-image docker.io/temporalio/server:${TEMPORAL_VERSION:-1.31}
@@ -337,6 +338,24 @@ services:
     deploy:
       replicas: 0 # Ensures the service isn't started
 
+  # standalone MagresView 2 static app (proxied under /magresview/)
+  magresview:
+    restart: unless-stopped
+    image: *magresview-image
+    container_name: nomad_oasis_magresview
+    healthcheck:
+      test:
+        - "CMD"
+        - "wget"
+        - "-q"
+        - "-O"
+        - "/dev/null"
+        - "http://127.0.0.1/"
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
   # nomad proxy (a reverse proxy for nomad)
   proxy:
     restart: unless-stopped
@@ -362,6 +381,8 @@ services:
         condition: service_started # TODO: service_healthy
       north:
         condition: service_started
+      magresview:
+        condition: service_healthy
     ports:
       - 80:80
       - 443:443

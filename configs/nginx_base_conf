@@ -3,6 +3,7 @@
 # URL layout:
 #   /             GUI v2 (with /select-gui and the nomad_gui_pref cookie)
 #   /gui/         GUI v1
+#   /magresview/  Self-hosted MagresView 2 NMR visualization app
 #   /backend/     NOMAD backend (API, north, docs, alive, ...)
 #   /nomad-oasis/ Former base path, redirected/rewritten to the layout above
 
@@ -41,6 +42,21 @@ location /keycloak {
 
     rewrite /keycloak/(.*) /$1 break;
     proxy_pass http://keycloak:8080;
+}
+
+# Self-hosted MagresView 2 (same-origin for clean postMessage handoff and CORS)
+location = /magresview {
+    return 302 /magresview/$is_args$args;
+}
+
+location ^~ /magresview/ {
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    rewrite ^/magresview/(.*)$ /$1 break;
+    proxy_pass http://magresview:80;
 }
 
 # The GUI owns the root path. NOMAD and all other backend services are

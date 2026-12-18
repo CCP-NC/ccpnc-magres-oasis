@@ -26,7 +26,7 @@ dependencies = [
   "nomad-parser-plugins-electronic>=1.0",
   "nomad-parser-plugins-atomistic>=1.0.6",
   "ccpnc-oasis-app @ git+https://github.com/CCP-NC/ccpnc-oasis-app.git@v0.4.0",
-  "nomad-oasis-schema-parser-plugin @ git+https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git@v2.1.1",
+  "nomad-oasis-schema-parser-plugin @ git+https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git@v2.1.2",
   "nomad-simulation-parsers @ git+https://github.com/CCP-NC/nomad-parser-plugins-simulation.git@v0.1.0+ccpnc.3",
 ]
 
@@ -37,7 +37,7 @@ repository = "https://github.com/ccp-nc/ccpnc-magres-oasis"
 # Add your plugins to the list below.
 plugins = [
   "nomad-north-jupyter>=0.2.6",
-  "nomad-gui @ https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl",
+  "nomad-gui @ https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.3/nomad_gui-2.0.1-py3-none-any.whl",
 ]
 jupyter = ["jupyter-events"]
 gpu-action = []
