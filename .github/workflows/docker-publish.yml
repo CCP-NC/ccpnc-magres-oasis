@@ -24,6 +24,9 @@ env:
   # If you want to skip the tests for some plugins, add them here as a single string where
   # each plugin is separated by a comma or a line break
   PLUGIN_TESTS_PLUGINS_TO_SKIP: ""
+  # Run only our CASTEP parser tests for nomad_simulation_parsers (takes seconds and avoids
+  # missing external large_fixture data required by unrelated upstream parsers).
+  PLUGIN_TESTS_TESTS_TO_RUN_OVERRIDE: '{"nomad_simulation_parsers": "tests/parsers/test_castep_parser.py"}'
 
 permissions:
   contents: write
@@ -71,12 +74,9 @@ jobs:
     name: Run plugin unit tests
     needs: update-lockfile
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [1, 2]
     env:
-      PLUGIN_TESTS_CI_NODE_TOTAL: 2
+      PLUGIN_TESTS_CI_NODE_TOTAL: 1
+      PLUGIN_TESTS_CI_NODE_INDEX: 1
     steps:
       - uses: actions/checkout@v7
         with:
@@ -93,8 +93,6 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Run plugin tests
-        env:
-          PLUGIN_TESTS_CI_NODE_INDEX: ${{ matrix.group }}
         run: |
           # Convert line-separated plugin names to the CLI's comma-separated format.
           PLUGINS_STRING=$(echo "$PLUGIN_TESTS_PLUGINS_TO_SKIP" | tr '\n' ',' | sed 's/,$//')
