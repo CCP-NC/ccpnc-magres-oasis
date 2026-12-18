@@ -3018,7 +3018,7 @@ requires-dist = [
     { name = "nomad-lab", extras = ["infrastructure"], specifier = "==2.0.1" },
     { name = "nomad-normalizer-plugin-system", specifier = ">=1.0" },
     { name = "nomad-north-jupyter", marker = "extra == 'plugins'", specifier = ">=0.2.6" },
-    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.0" },
+    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.1" },
     { name = "nomad-parser-plugins-atomistic", specifier = ">=1.0.6" },
     { name = "nomad-parser-plugins-electronic", specifier = ">=1.0" },
     { name = "nomad-schema-plugin-run", specifier = ">=1.0.1" },
@@ -3193,8 +3193,8 @@ wheels = [
 
 [[package]]
 name = "nomad-oasis-schema-parser-plugin"
-version = "2.0.0"
-source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.0#e49e4ede96861f71d6f055d9d391e036ebf2ad2b" }
+version = "2.0.1"
+source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.1#d986b3f1b8302f3bcbcd7b54c555c318516eda81" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
@@ -3207,8 +3207,8 @@ dependencies = [
 
 [[package]]
 name = "nomad-parser-magres"
-version = "1.1.3+ccpnc.1"
-source = { git = "https://github.com/CCP-NC/nomad-parser-magres.git?rev=v1.1.3%2Bccpnc.1#4d5b3d5024fc605120a00271188288e2f5c3e163" }
+version = "1.1.3+ccpnc.2"
+source = { git = "https://github.com/CCP-NC/nomad-parser-magres.git?rev=v1.1.3%2Bccpnc.2#b61cb68ba8cf2a8288e2f0a66829c665a5f1fab1" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
