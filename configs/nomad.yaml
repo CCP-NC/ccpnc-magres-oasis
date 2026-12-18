@@ -43,6 +43,24 @@ plugins:
     exclude:
       - "electronicparsers:magres_parser_entry_point"
       - "nomad_parser_magres.parsers:magres_parser"
+      # Shadowed by nomad-simulation-parsers (nomad-simulations / archive.data)
+      - "electronicparsers:abinit_parser_entry_point"
+      - "electronicparsers:ams_parser_entry_point"
+      - "electronicparsers:castep_parser_entry_point"
+      - "electronicparsers:crystal_parser_entry_point"
+      - "electronicparsers:exciting_parser_entry_point"
+      - "electronicparsers:fhiaims_parser_entry_point"
+      - "electronicparsers:gaussian_parser_entry_point"
+      - "electronicparsers:gpaw_parser_entry_point"
+      - "electronicparsers:octopus_parser_entry_point"
+      - "electronicparsers:orca_parser_entry_point"
+      - "electronicparsers:quantumespresso_parser_entry_point"
+      - "electronicparsers:vasp_parser_entry_point"
+      - "electronicparsers:wannier90_parser_entry_point"
+      - "electronicparsers:yambo_parser_entry_point"
+      - "atomisticparsers:gromacs_parser_entry_point"
+      - "atomisticparsers:h5md_parser_entry_point"
+      - "atomisticparsers:lammps_parser_entry_point"
       - "apps/1_all/1_entries"
       - "apps/2_theory/1_calculations"
       - "apps/2_theory/2_materials"
@@ -66,6 +84,8 @@ plugins:
           image_pull_policy: "IfNotPresent"
       nomad_simulations.schema_packages:nomad_simulations_plugin:
         limit_system_type_classification: 200
+      nomad_simulation_parsers.parsers:castep_parser:
+        skip_if_magres_present: true
 
 ui:
   unit_systems:
