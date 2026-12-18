@@ -3032,7 +3032,7 @@ requires-dist = [
     { name = "nomad-parser-plugins-atomistic", specifier = ">=1.0.6" },
     { name = "nomad-parser-plugins-electronic", specifier = ">=1.0" },
     { name = "nomad-schema-plugin-run", specifier = ">=1.0.1" },
-    { name = "nomad-simulation-parsers", git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=v0.1.0%2Bccpnc.1" },
+    { name = "nomad-simulation-parsers", git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=v0.1.0%2Bccpnc.2" },
 ]
 provides-extras = ["plugins", "jupyter", "gpu-action", "cpu-action", "dev"]
 
@@ -3331,8 +3331,8 @@ wheels = [
 
 [[package]]
 name = "nomad-simulation-parsers"
-version = "0.1.1.dev6+g19596aebb"
-source = { git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=v0.1.0%2Bccpnc.1#19596aebbf41055c90e505c54022c75d5a8bcc74" }
+version = "0.1.0+ccpnc.2"
+source = { git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=v0.1.0%2Bccpnc.2#414910a839d4f6a37af47a5957bb97eeee711ad0" }
 dependencies = [
     { name = "castep-outputs" },
     { name = "mdanalysis" },
