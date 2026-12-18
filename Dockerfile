@@ -119,126 +119,124 @@ target.write_text(text.replace(original, patch, 1))
 print(f"Patched {target}")
 PY
 
-# TEMPORARY: nomad-gui 2.0.1 builds multi-select download queries with
-# {"entry_id": [...]} instead of {"entry_id:any": [...]}. In NOMAD's query
-# language a bare list on a scalar field means AND, so selecting 2+ entries
-# matches 0 entries and downloads a zip with an empty manifest.json.
-# Remove once nomad-gui ships an upstream fix.
+# TEMPORARY: nomad-lab 2.0.1 builds nested aggregations without filtering nested
+# sub-documents by active nested query clauses, so histograms over nested fields
+# (e.g. results.properties.spectroscopic.nmr_sites) mix values from all sites in
+# matching entries rather than only the sites matching the active element/range.
+# Remove once nomad-lab ships an upstream fix.
 RUN python3 <<'PY'
 import pathlib, sysconfig
 
-assets_dir = pathlib.Path(sysconfig.get_paths()['purelib']) / 'nomad_gui/apis/static/assets'
-matches = list(assets_dir.glob('SearchPage-*.js'))
-assert len(matches) == 1, f"Expected 1 SearchPage-*.js bundle in {assets_dir}, found {matches}"
-target = matches[0]
-
-original = "E===`all`?w:{entry_id:[...E]}"
-patch = 'E===`all`?w:{"entry_id:any":[...E]}'
-
+target = pathlib.Path(sysconfig.get_paths()['purelib']) / 'nomad/search.py'
 text = target.read_text()
-count = text.count(original)
-assert count == 1, (
-    f"Expected exactly 1 occurrence of the target snippet in {target}, found {count}. "
-    "nomad-gui's SearchPage bundle has likely changed - update or drop this patch."
-)
-target.write_text(text.replace(original, patch, 1))
+
+replacements = [
+    (
+        "def _api_to_es_aggregation(\n"
+        "    es_search: Search,\n"
+        "    name: str,\n"
+        "    agg: AggregationBase,\n"
+        "    post_agg_query: models.Query,\n"
+        "    create_es_query: Callable[[models.Query], EsQuery],\n"
+        ") -> None:\n",
+        "def _extract_nested_subqueries(query: models.Query | None, nested_key: str) -> list[models.Query]:\n"
+        "    \"\"\"Return inner queries from `models.Nested` clauses targeting `nested_key`.\"\"\"\n"
+        "    if query is None:\n"
+        "        return []\n"
+        "    if isinstance(query, models.Nested):\n"
+        "        if query.prefix == nested_key:\n"
+        "            return [query.query]\n"
+        "        return []\n"
+        "    if isinstance(query, models.And):\n"
+        "        results: list[models.Query] = []\n"
+        "        for sub in query.op:\n"
+        "            results.extend(_extract_nested_subqueries(sub, nested_key))\n"
+        "        return results\n"
+        "    return []\n"
+        "\n"
+        "\n"
+        "def _api_to_es_aggregation(\n"
+        "    es_search: Search,\n"
+        "    name: str,\n"
+        "    agg: AggregationBase,\n"
+        "    post_agg_query: models.Query,\n"
+        "    create_es_query: Callable[[models.Query], EsQuery],\n"
+        "    normalized_query: models.Query | None = None,\n"
+        ") -> None:\n",
+    ),
+    (
+        "            es_aggs = es_aggs.bucket(f'nested_agg:{name}', 'nested', path=nested_key)\n"
+        "            longest_nested_key = nested_key\n"
+        "            is_nested = True\n",
+        "            es_aggs = es_aggs.bucket(f'nested_agg:{name}', 'nested', path=nested_key)\n"
+        "            longest_nested_key = nested_key\n"
+        "            is_nested = True\n"
+        "            nested_subqueries = _extract_nested_subqueries(normalized_query, nested_key)\n"
+        "            if nested_subqueries:\n"
+        "                if '__group_' in name and name.rsplit('__group_', 1)[1].isdigit():\n"
+        "                    group_idx = int(name.rsplit('__group_', 1)[1])\n"
+        "                    inner_query: models.Query | None = (\n"
+        "                        nested_subqueries[group_idx]\n"
+        "                        if group_idx < len(nested_subqueries)\n"
+        "                        else None\n"
+        "                    )\n"
+        "                else:\n"
+        "                    inner_query = (\n"
+        "                        nested_subqueries[0]\n"
+        "                        if len(nested_subqueries) == 1\n"
+        "                        else models.Or(**{'or': nested_subqueries})\n"
+        "                    )\n"
+        "                if inner_query is not None:\n"
+        "                    if agg.exclude_from_search:\n"
+        "                        inner_query = remove_quantity_from_query(\n"
+        "                            inner_query, agg.quantity, prefix=nested_key\n"
+        "                        )\n"
+        "                    if not isinstance(inner_query, models.Empty):\n"
+        "                        nested_es_filter = _api_to_es_query(inner_query, prefix=nested_key)\n"
+        "                        if nested_es_filter != Q('match_all'):\n"
+        "                            es_aggs = es_aggs.bucket(\n"
+        "                                f'nested_agg:{name}:nested_filter',\n"
+        "                                A('filter', filter=nested_es_filter),\n"
+        "                            )\n",
+    ),
+    (
+        "            es_aggs = es_aggs[f'nested_agg:{name}']\n"
+        "            longest_nested_key = nested_key\n",
+        "            es_aggs = es_aggs[f'nested_agg:{name}']\n"
+        "            if f'nested_agg:{name}:nested_filter' in es_aggs:\n"
+        "                es_aggs = es_aggs[f'nested_agg:{name}:nested_filter']\n"
+        "            longest_nested_key = nested_key\n",
+    ),
+    (
+        "        _api_to_es_aggregation(\n"
+        "            search,\n"
+        "            name,\n"
+        "            agg,\n"
+        "            post_agg_query=post_agg_query,\n"
+        "            create_es_query=create_es_query,\n"
+        "        )\n",
+        "        _api_to_es_aggregation(\n"
+        "            search,\n"
+        "            name,\n"
+        "            agg,\n"
+        "            post_agg_query=post_agg_query,\n"
+        "            create_es_query=create_es_query,\n"
+        "            normalized_query=None if isinstance(query, EsQuery) else cast(Query, query),\n"
+        "        )\n",
+    ),
+]
+
+for old, new in replacements:
+    count = text.count(old)
+    assert count == 1, f"Expected 1 occurrence of snippet in {target}, found {count}:\n{old[:80]}"
+    text = text.replace(old, new, 1)
+
+target.write_text(text)
 print(f"Patched {target}")
 PY
 
 
 COPY scripts ./scripts
-
-FROM builder AS gui_builder
-
-WORKDIR /app
-
-# TEMPORARY: nomad-lab ships a pre-built classical (v1) GUI bundle inside its PyPI wheel
-# with no source to patch in place. This rebuilds the v1 GUI from nomad-FAIR source, at the
-# tag matching the nomad-lab version this image installs, with CCP-NC's app menu wired in
-# as the shared default search context, root-section overview gating, and URL-encoding for
-# EntryDownloadButton. Remove once nomad-lab supports these natively.
-RUN apt-get update \
- && apt-get install --yes --quiet --no-install-recommends \
-      nodejs \
-      npm \
- && rm -rf /var/lib/apt/lists/*
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    set -ex && \
-    NOMAD_VERSION=$(python3 -c "import importlib.metadata; print(importlib.metadata.version('nomad-lab'))") && \
-    NOMAD_TAG="v$(echo "$NOMAD_VERSION" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*/\1/')" && \
-    echo "Building GUI from nomad-FAIR tag: $NOMAD_TAG (nomad-lab version: $NOMAD_VERSION)" && \
-    git clone --depth 1 --branch "$NOMAD_TAG" --filter=blob:none --sparse \
-        https://gitlab.mpcdf.mpg.de/nomad-lab/nomad-FAIR.git gui-src && \
-    git -C gui-src sparse-checkout set gui
-
-RUN python3 <<'PY'
-import json, pathlib
-from nomad.cli import cli  # trigger plugin bootstrap
-import ccpnc_oasis_app.apps as m
-
-d = m.app_entry_point.app.model_dump(mode='json', exclude_none=True)
-# UserdataPage.js and SectionSelectDialog.js mutate context.search_syntaxes.exclude
-# directly and assume it's a non-null object; our app config never sets it.
-d.setdefault('search_syntaxes', {})
-
-target = pathlib.Path('gui-src/gui/src/defaultApp.js')
-with target.open('w') as f:
-    f.write('export const defaultApp = ')
-    json.dump(d, f, indent=2)
-    f.write('\n')
-print(f'Patched {target}')
-PY
-
-# TEMPORARY: gate entry overview "sections" card on explicit overview=True ELN annotation.
-RUN python3 <<'PY'
-import pathlib
-
-target = pathlib.Path('gui-src/gui/src/components/entry/OverviewView.js')
-
-original = "        if (path === 'data' || sectionDef.m_annotations?.eln?.[0]?.overview) {\n"
-patch = (
-    "        // CCPNC: only explicitly-flagged sections render here (see\n"
-    "        // CCPNCMetadataELN.m_def's overview=True annotation) - this used\n"
-    "        // to unconditionally include every entry's root section too.\n"
-    "        if (sectionDef.m_annotations?.eln?.[0]?.overview) {\n"
-)
-
-text = target.read_text()
-count = text.count(original)
-assert count == 1, (
-    f"Expected exactly 1 occurrence of the target line in {target}, found {count}. "
-    "nomad-lab's OverviewView.js has likely changed - update or drop this patch."
-)
-target.write_text(text.replace(original, patch, 1))
-print(f"Patched {target}")
-PY
-
-# TEMPORARY: URL-encode owner and json_query in EntryDownloadButton so queries with '&' do not break.
-RUN python3 <<'PY'
-import pathlib
-
-target = pathlib.Path('gui-src/gui/src/components/entry/EntryDownloadButton.js')
-
-original = "    const url = `${apiBase}/v1/entries/${urlSuffix}?owner=${owner}&json_query=${JSON.stringify(queryStringData)}`\n"
-patch = "    const url = `${apiBase}/v1/entries/${urlSuffix}?owner=${encodeURIComponent(owner)}&json_query=${encodeURIComponent(JSON.stringify(queryStringData))}`\n"
-
-text = target.read_text()
-count = text.count(original)
-assert count == 1, (
-    f"Expected exactly 1 occurrence of the target line in {target}, found {count}. "
-    "nomad-lab's EntryDownloadButton.js has likely changed - update or drop this patch."
-)
-target.write_text(text.replace(original, patch, 1))
-print(f"Patched {target}")
-PY
-
-RUN cd gui-src/gui \
- && npm install -g yarn \
- && yarn install --frozen-lockfile \
- && NODE_OPTIONS=--openssl-legacy-provider CI=true REACT_APP_BACKEND_URL=/nomad-oasis yarn build
 
 FROM builder AS docs
 
@@ -298,8 +296,6 @@ COPY configs/nomad.yaml nomad.yaml
 COPY pyproject.toml uv.lock /opt/
 # Copies the custom docs into static/docs, or nothing if the docs build was skipped
 COPY --chown=nomad:${UID} --from=docs /app/built_docs/ /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/
-# Overwrite classical (v1) GUI static assets while preserving nomad-gui's static/gui/v2/
-COPY --chown=nomad:${UID} --from=gui_builder /app/gui-src/gui/build /opt/venv/lib/python${PYTHON_VERSION}/site-packages/nomad/app/static/gui
 
 RUN mkdir -p /app/.volumes/fs \
  && chown -R nomad:${UID} /app \

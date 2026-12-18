@@ -15,9 +15,6 @@ resolution-markers = [
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 
-[manifest]
-overrides = [{ name = "nomad-simulations", git = "https://github.com/nomad-coe/nomad-simulations.git?rev=4c540354a3dcedb244e37072ad06cdb4a8c00f05" }]
-
 [[package]]
 name = "aiobotocore"
 version = "3.10.0"
@@ -589,8 +586,8 @@ wheels = [
 
 [[package]]
 name = "ccpnc-oasis-app"
-version = "0.2.4"
-source = { git = "https://github.com/CCP-NC/ccpnc-oasis-app.git?rev=v0.2.4#06ca331ede3ae0d073e7d3d7d853d5ed3704316c" }
+version = "0.3.0"
+source = { git = "https://github.com/CCP-NC/ccpnc-oasis-app.git?rev=v0.3.0#f20543d392bcf106f5d60f058c9a37937f17f3cb" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "python-magic-bin", marker = "sys_platform == 'win32'" },
@@ -3014,14 +3011,14 @@ plugins = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ccpnc-oasis-app", git = "https://github.com/CCP-NC/ccpnc-oasis-app.git?rev=v0.2.4" },
+    { name = "ccpnc-oasis-app", git = "https://github.com/CCP-NC/ccpnc-oasis-app.git?rev=v0.3.0" },
     { name = "jupyter-events", marker = "extra == 'jupyter'" },
-    { name = "nomad-gui", marker = "extra == 'plugins'", specifier = "==2.0.1" },
+    { name = "nomad-gui", marker = "extra == 'plugins'", url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl" },
     { name = "nomad-lab", extras = ["dev", "infrastructure"], marker = "extra == 'dev'", specifier = "==2.0.1" },
     { name = "nomad-lab", extras = ["infrastructure"], specifier = "==2.0.1" },
     { name = "nomad-normalizer-plugin-system", specifier = ">=1.0" },
     { name = "nomad-north-jupyter", marker = "extra == 'plugins'", specifier = ">=0.2.6" },
-    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v1.0.3" },
+    { name = "nomad-oasis-schema-parser-plugin", git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.1" },
     { name = "nomad-parser-plugins-atomistic", specifier = ">=1.0.6" },
     { name = "nomad-parser-plugins-electronic", specifier = ">=1.0" },
     { name = "nomad-schema-plugin-run", specifier = ">=1.0.1" },
@@ -3031,7 +3028,7 @@ provides-extras = ["plugins", "jupyter", "gpu-action", "cpu-action", "dev"]
 [[package]]
 name = "nomad-gui"
 version = "2.0.1"
-source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
+source = { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl" }
 dependencies = [
     { name = "click" },
     { name = "fastapi" },
@@ -3041,9 +3038,19 @@ dependencies = [
     { name = "plotly" },
     { name = "starlette" },
 ]
-sdist = { url = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/files/3f269ce914e0e1198fb42c5850e997d929ac505bd696637453bc982372268734/nomad_gui-2.0.1.tar.gz", hash = "sha256:3f269ce914e0e1198fb42c5850e997d929ac505bd696637453bc982372268734" }
 wheels = [
-    { url = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/files/c1bd3c935ce078788ef327b04e2fab85f2449738c0c5293238e863631dc7dd54/nomad_gui-2.0.1-py3-none-any.whl", hash = "sha256:c1bd3c935ce078788ef327b04e2fab85f2449738c0c5293238e863631dc7dd54" },
+    { url = "https://github.com/CCP-NC/nomad-gui/releases/download/v2.0.1-ccpnc.2/nomad_gui-2.0.1-py3-none-any.whl", hash = "sha256:94d20a1ef3259594d7ac96470fbe6d789fe1629c0867d089e4f82562ae68ab8d" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "click" },
+    { name = "fastapi" },
+    { name = "filelock" },
+    { name = "httpx", specifier = "<1.0" },
+    { name = "nomad-lab", extras = ["infrastructure", "parsing"], specifier = ">=2.0.1" },
+    { name = "plotly" },
+    { name = "starlette" },
 ]
 
 [[package]]
@@ -3152,8 +3159,8 @@ infrastructure = [
 
 [[package]]
 name = "nomad-nmr-schema"
-version = "0.1.6"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git?rev=v0.1.6#70138daf5095bf9276e64c639613e3ea6a5d8b68" }
+version = "0.1.9"
+source = { git = "https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git?rev=v0.1.9#820fd92e5c48944366dc2b900aacaaef9c2e97fe" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-simulations" },
@@ -3186,8 +3193,8 @@ wheels = [
 
 [[package]]
 name = "nomad-oasis-schema-parser-plugin"
-version = "1.0.3"
-source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v1.0.3#b049acfe032ec4408f46248072713cdbc03beb7a" }
+version = "2.0.1"
+source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=v2.0.1#d986b3f1b8302f3bcbcd7b54c555c318516eda81" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
@@ -3200,8 +3207,8 @@ dependencies = [
 
 [[package]]
 name = "nomad-parser-magres"
-version = "1.1.2"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-parser-magres.git?rev=v1.1.2#ce62552b2db1db125a0e98024f8e76e3471ec1d1" }
+version = "1.1.3+ccpnc.2"
+source = { git = "https://github.com/CCP-NC/nomad-parser-magres.git?rev=v1.1.3%2Bccpnc.2#b61cb68ba8cf2a8288e2f0a66829c665a5f1fab1" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
@@ -3296,13 +3303,18 @@ wheels = [
 
 [[package]]
 name = "nomad-simulations"
-version = "0.10.1.dev15+g4c540354a"
-source = { git = "https://github.com/nomad-coe/nomad-simulations.git?rev=4c540354a3dcedb244e37072ad06cdb4a8c00f05#4c540354a3dcedb244e37072ad06cdb4a8c00f05" }
+version = "0.11.1"
+source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
 dependencies = [
+    { name = "ase" },
     { name = "matid" },
     { name = "nomad-lab", extra = ["infrastructure"] },
     { name = "seekpath" },
     { name = "spglib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/c9/5cfbd6566ff3c4e3ab1f04c995178975b5fb0e2b82640f84f83ffd1e7702/nomad_simulations-0.11.1.tar.gz", hash = "sha256:be3277bc6fa3bb54c53a77e8f23a9ba4d5a6eeb2138ea5761f7c54e25c89fd68", size = 1942441, upload-time = "2026-12-16T12:21:58.124Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/01/1f/0e37615e49ccc6e3b95db2e062d253ecfe531712643321f8463a1521a9af/nomad_simulations-0.11.1-py3-none-any.whl", hash = "sha256:0cc4d4281f3657abccc00f63c7107743310e3ddb2955ebdc1f500cfc05b0ec1d", size = 270794, upload-time = "2026-12-16T12:21:56.677Z" },
 ]
 
 [[package]]
