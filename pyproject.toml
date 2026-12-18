@@ -25,9 +25,9 @@ dependencies = [
   "nomad-normalizer-plugin-system>=1.0",
   "nomad-parser-plugins-electronic>=1.0",
   "nomad-parser-plugins-atomistic>=1.0.6",
-  "ccpnc-oasis-app @ git+https://github.com/CCP-NC/ccpnc-oasis-app.git@v0.3.0",
-  "nomad-oasis-schema-parser-plugin @ git+https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git@feat/castep-workflows",
-  "nomad-simulation-parsers @ git+https://github.com/CCP-NC/nomad-parser-plugins-simulation.git@castep",
+  "ccpnc-oasis-app @ git+https://github.com/CCP-NC/ccpnc-oasis-app.git@v0.4.0",
+  "nomad-oasis-schema-parser-plugin @ git+https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git@v2.1.0",
+  "nomad-simulation-parsers @ git+https://github.com/CCP-NC/nomad-parser-plugins-simulation.git@v0.1.0+ccpnc.1",
 ]
 
 [project.urls]
