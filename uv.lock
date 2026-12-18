@@ -3222,8 +3222,8 @@ wheels = [
 
 [[package]]
 name = "nomad-oasis-schema-parser-plugin"
-version = "2.0.2.dev2+gd3b400400"
-source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=feat%2Fcastep-workflows#d3b4004008b269ee0f3626b3d415c80417d09288" }
+version = "2.0.2.dev3+g5e5d06b86"
+source = { git = "https://github.com/CCP-NC/nomad-oasis-schema-parser-plugin.git?rev=feat%2Fcastep-workflows#5e5d06b86eab299a7f7db18c767b8b7c5bdd568e" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
@@ -3236,8 +3236,8 @@ dependencies = [
 
 [[package]]
 name = "nomad-parser-magres"
-version = "1.1.4.dev1+ccpnc.2.g7eeb6d935"
-source = { git = "https://github.com/CCP-NC/nomad-parser-magres.git?rev=feat%2Fcastep-workflows#7eeb6d9359ae08c42294785ee1c370fe99c28102" }
+version = "1.1.4.dev2+ccpnc.2.g71a960c81"
+source = { git = "https://github.com/CCP-NC/nomad-parser-magres.git?rev=feat%2Fcastep-workflows#71a960c813d39475e3fbdb2555c8d3d097e4e67d" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-nmr-schema" },
@@ -3331,8 +3331,8 @@ wheels = [
 
 [[package]]
 name = "nomad-simulation-parsers"
-version = "0.1.1.dev5+gf6bb5bb7a"
-source = { git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=castep#f6bb5bb7acf45a71d2bac51238172a7a85ea537a" }
+version = "0.1.1.dev6+g19596aebb"
+source = { git = "https://github.com/CCP-NC/nomad-parser-plugins-simulation.git?rev=castep#19596aebbf41055c90e505c54022c75d5a8bcc74" }
 dependencies = [
     { name = "castep-outputs" },
     { name = "mdanalysis" },

@@ -84,6 +84,8 @@ plugins:
           image_pull_policy: "IfNotPresent"
       nomad_simulations.schema_packages:nomad_simulations_plugin:
         limit_system_type_classification: 200
+      nomad_simulation_parsers.parsers:castep_parser:
+        skip_if_magres_present: true
 
 ui:
   unit_systems:
