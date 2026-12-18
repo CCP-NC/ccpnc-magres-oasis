@@ -119,6 +119,122 @@ target.write_text(text.replace(original, patch, 1))
 print(f"Patched {target}")
 PY
 
+# TEMPORARY: nomad-lab 2.0.1 builds nested aggregations without filtering nested
+# sub-documents by active nested query clauses, so histograms over nested fields
+# (e.g. results.properties.spectroscopic.nmr_sites) mix values from all sites in
+# matching entries rather than only the sites matching the active element/range.
+# Remove once nomad-lab ships an upstream fix.
+RUN python3 <<'PY'
+import pathlib, sysconfig
+
+target = pathlib.Path(sysconfig.get_paths()['purelib']) / 'nomad/search.py'
+text = target.read_text()
+
+replacements = [
+    (
+        "def _api_to_es_aggregation(\n"
+        "    es_search: Search,\n"
+        "    name: str,\n"
+        "    agg: AggregationBase,\n"
+        "    post_agg_query: models.Query,\n"
+        "    create_es_query: Callable[[models.Query], EsQuery],\n"
+        ") -> None:\n",
+        "def _extract_nested_subqueries(query: models.Query | None, nested_key: str) -> list[models.Query]:\n"
+        "    \"\"\"Return inner queries from `models.Nested` clauses targeting `nested_key`.\"\"\"\n"
+        "    if query is None:\n"
+        "        return []\n"
+        "    if isinstance(query, models.Nested):\n"
+        "        if query.prefix == nested_key:\n"
+        "            return [query.query]\n"
+        "        return []\n"
+        "    if isinstance(query, models.And):\n"
+        "        results: list[models.Query] = []\n"
+        "        for sub in query.op:\n"
+        "            results.extend(_extract_nested_subqueries(sub, nested_key))\n"
+        "        return results\n"
+        "    return []\n"
+        "\n"
+        "\n"
+        "def _api_to_es_aggregation(\n"
+        "    es_search: Search,\n"
+        "    name: str,\n"
+        "    agg: AggregationBase,\n"
+        "    post_agg_query: models.Query,\n"
+        "    create_es_query: Callable[[models.Query], EsQuery],\n"
+        "    normalized_query: models.Query | None = None,\n"
+        ") -> None:\n",
+    ),
+    (
+        "            es_aggs = es_aggs.bucket(f'nested_agg:{name}', 'nested', path=nested_key)\n"
+        "            longest_nested_key = nested_key\n"
+        "            is_nested = True\n",
+        "            es_aggs = es_aggs.bucket(f'nested_agg:{name}', 'nested', path=nested_key)\n"
+        "            longest_nested_key = nested_key\n"
+        "            is_nested = True\n"
+        "            nested_subqueries = _extract_nested_subqueries(normalized_query, nested_key)\n"
+        "            if nested_subqueries:\n"
+        "                if '__group_' in name and name.rsplit('__group_', 1)[1].isdigit():\n"
+        "                    group_idx = int(name.rsplit('__group_', 1)[1])\n"
+        "                    inner_query: models.Query | None = (\n"
+        "                        nested_subqueries[group_idx]\n"
+        "                        if group_idx < len(nested_subqueries)\n"
+        "                        else None\n"
+        "                    )\n"
+        "                else:\n"
+        "                    inner_query = (\n"
+        "                        nested_subqueries[0]\n"
+        "                        if len(nested_subqueries) == 1\n"
+        "                        else models.Or(**{'or': nested_subqueries})\n"
+        "                    )\n"
+        "                if inner_query is not None:\n"
+        "                    if agg.exclude_from_search:\n"
+        "                        inner_query = remove_quantity_from_query(\n"
+        "                            inner_query, agg.quantity, prefix=nested_key\n"
+        "                        )\n"
+        "                    if not isinstance(inner_query, models.Empty):\n"
+        "                        nested_es_filter = _api_to_es_query(inner_query, prefix=nested_key)\n"
+        "                        if nested_es_filter != Q('match_all'):\n"
+        "                            es_aggs = es_aggs.bucket(\n"
+        "                                f'nested_agg:{name}:nested_filter',\n"
+        "                                A('filter', filter=nested_es_filter),\n"
+        "                            )\n",
+    ),
+    (
+        "            es_aggs = es_aggs[f'nested_agg:{name}']\n"
+        "            longest_nested_key = nested_key\n",
+        "            es_aggs = es_aggs[f'nested_agg:{name}']\n"
+        "            if f'nested_agg:{name}:nested_filter' in es_aggs:\n"
+        "                es_aggs = es_aggs[f'nested_agg:{name}:nested_filter']\n"
+        "            longest_nested_key = nested_key\n",
+    ),
+    (
+        "        _api_to_es_aggregation(\n"
+        "            search,\n"
+        "            name,\n"
+        "            agg,\n"
+        "            post_agg_query=post_agg_query,\n"
+        "            create_es_query=create_es_query,\n"
+        "        )\n",
+        "        _api_to_es_aggregation(\n"
+        "            search,\n"
+        "            name,\n"
+        "            agg,\n"
+        "            post_agg_query=post_agg_query,\n"
+        "            create_es_query=create_es_query,\n"
+        "            normalized_query=None if isinstance(query, EsQuery) else cast(Query, query),\n"
+        "        )\n",
+    ),
+]
+
+for old, new in replacements:
+    count = text.count(old)
+    assert count == 1, f"Expected 1 occurrence of snippet in {target}, found {count}:\n{old[:80]}"
+    text = text.replace(old, new, 1)
+
+target.write_text(text)
+print(f"Patched {target}")
+PY
+
 # TEMPORARY: nomad-gui 2.0.1 builds multi-select download queries with
 # {"entry_id": [...]} instead of {"entry_id:any": [...]}. In NOMAD's query
 # language a bare list on a scalar field means AND, so selecting 2+ entries
